@@ -156,7 +156,7 @@ for TAG in $PYTHONS; do
   "$NINJA" -C "$LLVM_BUILD" -j "$JOBS" ir2vec-python-staging
 
   # Stamp the release version into the staged copy (the source tree is left
-  # untouched); setuptools reads __version__ statically.
+  # untouched); the stamp replaces the whole __version__ line.
   INIT="$STAGE/ir2vec/__init__.py"
   sed -i "s/^__version__ = .*/__version__ = \"$WHEEL_VERSION\"/" "$INIT"
   grep -q "^__version__ = \"$WHEEL_VERSION\"\$" "$INIT" || die "version stamp failed"

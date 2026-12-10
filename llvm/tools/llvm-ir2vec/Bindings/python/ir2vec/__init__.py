@@ -5,10 +5,8 @@
 import importlib.resources as _resources
 from .ir2vec import *  # noqa: F401, F403
 
-__versioninfo__ = (24, 0, 0)
-# Keep this a plain string literal: setuptools reads it statically (without
-# importing the compiled extension) when building the wheel.
-__version__ = "24.0.0"
+__versioninfo__ = (23, 0, 0)
+__version__ = ".".join(str(v) for v in __versioninfo__)
 
 SEED_EMBEDDING_75D: str = str(
     _resources.files(__name__).joinpath("seedEmbeddingVocab75D.json")

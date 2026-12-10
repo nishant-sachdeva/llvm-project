@@ -131,17 +131,6 @@ class LitProcessor(Processor):
         return line
 
 
-# IR2Vec python bindings: a version tuple plus a literal version string, which
-# setuptools reads statically. Like lit, the -rcN suffix is not recorded here;
-# the wheel build derives the final version from the release tag.
-class IR2VecProcessor(LitProcessor):
-    def process_line(self, line: str) -> str:
-        line = super().process_line(line)
-        if line.startswith("__version__ = "):
-            return f'__version__ = "{self.major}.{self.minor}.{self.patch}"\n'
-        return line
-
-
 # Handle libc++ config header
 class LibCXXProcessor(Processor):
     def process_line(self, line: str) -> str:
@@ -202,7 +191,7 @@ if __name__ == "__main__":
         # IR2Vec Python Bindings configuration
         (
             "llvm/tools/llvm-ir2vec/Bindings/python/ir2vec/__init__.py",
-            IR2VecProcessor(args),
+            LitProcessor(args),
         ),
         # mlgo-utils configuration
         (
