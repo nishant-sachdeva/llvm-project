@@ -6,7 +6,7 @@
 #
 # The rebased commit is published only as the tag nightly-YYYYMMDD (no branch
 # is created and the default branch is never rewritten); the build checks that
-# tag out. Pushing the tag needs the repo secret FORK_SYNC_TOKEN: a fine-grained PAT limited to this
+# tag out. Pushing the tag needs the repo secret IR2VEC_FORK_SYNC_TOKEN: a fine-grained PAT limited to this
 # repo with Contents: read/write and Workflows: read/write. The built-in token
 # cannot push commits that touch .github/workflows.
 name: Fork - nightly ir2vec wheels
@@ -38,18 +38,18 @@ jobs:
       tag: ${{ steps.push.outputs.tag }}
       stamp: ${{ steps.push.outputs.stamp }}
     steps:
-      - name: Require FORK_SYNC_TOKEN
+      - name: Require IR2VEC_FORK_SYNC_TOKEN
         env:
-          TOKEN: ${{ secrets.FORK_SYNC_TOKEN }}
+          TOKEN: ${{ secrets.IR2VEC_FORK_SYNC_TOKEN }}
         run: |
           if [ -z "$TOKEN" ]; then
-            echo "::error::Repo secret FORK_SYNC_TOKEN is not set (see the header of this file)."
+            echo "::error::Repo secret IR2VEC_FORK_SYNC_TOKEN is not set (see the header of this file)."
             exit 1
           fi
 
       - name: Fast-forward main to upstream
         env:
-          GH_TOKEN: ${{ secrets.FORK_SYNC_TOKEN }}
+          GH_TOKEN: ${{ secrets.IR2VEC_FORK_SYNC_TOKEN }}
         run: |
           set -euo pipefail
           gh api --method POST "repos/${GITHUB_REPOSITORY}/merge-upstream" -f branch=main
@@ -60,7 +60,7 @@ jobs:
         with:
           fetch-depth: 0
           filter: blob:none
-          token: ${{ secrets.FORK_SYNC_TOKEN }}
+          token: ${{ secrets.IR2VEC_FORK_SYNC_TOKEN }}
 
       - name: Rebase onto main and tag the result
         id: push
