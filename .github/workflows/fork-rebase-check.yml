@@ -1,0 +1,73 @@
+# FORK ONLY: this file must never be pushed to llvm/llvm-project.
+#
+# DRY RUN. Replays this branch's fork-only commits onto the fork's `main`
+# (which fork-sync-main.yml keeps equal to upstream main) in the runner's
+# throwaway checkout, and reports whether it is clean and how long it takes.
+# Nothing is pushed: the token is read-only and no step runs `git push`.
+name: Fork - rebase check (dry run)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-rebase-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Rebase onto main (no push)
+    runs-on: ubuntu-latest
+    if: github.repository != 'llvm/llvm-project'
+    steps:
+      - name: Start timer
+        run: echo "T_START=$(date +%s)" >> "$GITHUB_ENV"
+
+      # Full commit history (needed to find the merge base), but no file
+      # contents beyond the checked-out tree: blobs are fetched on demand.
+      - name: Checkout (history only)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Rebase onto origin/main
+        run: |
+          set -uo pipefail
+          t_checkout=$(( $(date +%s) - T_START ))
+          git config user.name  "fork-rebase-check"
+          git config user.email "noreply@users.noreply.github.com"
+
+          base="$(git merge-base origin/main HEAD)"
+          layer="$(git rev-list --count "${base}..HEAD")"
+          behind="$(git rev-list --count "${base}..origin/main")"
+
+          t0=$(date +%s)
+          if git rebase origin/main > rebase.log 2>&1; then
+            result=clean
+            conflicts=""
+          else
+            result=CONFLICT
+            conflicts="$(git diff --name-only --diff-filter=U)"
+            git rebase --abort || true
+          fi
+          t_rebase=$(( $(date +%s) - t0 ))
+
+          {
+            echo "### Rebase check: **${result}**"
+            echo "- onto origin/main: \`$(git rev-parse --short origin/main)\`"
+            echo "- merge base: \`$(git rev-parse --short "$base")\` ($(git log -1 --format=%cs "$base")), main is ${behind} commits ahead of it"
+            echo "- fork-only commits replayed: ${layer}"
+            echo "- checkout: ${t_checkout}s, rebase: ${t_rebase}s"
+            echo "- .git size: $(du -sh .git | cut -f1)"
+            if [ "$result" = clean ]; then
+              echo "- layer after rebase: $(git diff --shortstat origin/main HEAD)"
+            else
+              echo "- conflicting files:"
+              echo "$conflicts" | sed 's/^/  - /'
+            fi
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+          [ "$result" = clean ]
