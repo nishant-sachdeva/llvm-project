@@ -1,0 +1,44 @@
+# FORK ONLY: this file must never be pushed to llvm/llvm-project.
+#
+# Fast-forwards this fork's `main` to upstream `main` once a day, using GitHub's
+# "sync fork" API (server-side; nothing is cloned or pushed from the runner).
+# It never touches any other branch. If `main` has commits of its own the API
+# answers 409 and this job fails instead of overwriting anything.
+name: Fork - sync main with upstream
+
+on:
+  schedule:
+    # Off the top of the hour, when scheduled runs are most likely to be delayed.
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write  # merge-upstream updates a branch
+
+concurrency:
+  group: fork-sync-main
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Sync main with upstream
+    runs-on: ubuntu-latest
+    # Refuse to run anywhere but a fork.
+    if: github.repository != 'llvm/llvm-project'
+    steps:
+      - name: Fast-forward main
+        env:
+          # FORK_SYNC_TOKEN (a fine-grained PAT) is optional. Add it as a repo
+          # secret only if the built-in token is refused for workflow files.
+          GH_TOKEN: ${{ secrets.FORK_SYNC_TOKEN || github.token }}
+        run: |
+          set -euo pipefail
+          before="$(gh api "repos/${GITHUB_REPOSITORY}/branches/main" --jq .commit.sha)"
+          result="$(gh api --method POST "repos/${GITHUB_REPOSITORY}/merge-upstream" -f branch=main)"
+          after="$(gh api "repos/${GITHUB_REPOSITORY}/branches/main" --jq .commit.sha)"
+          {
+            echo "### Sync main with upstream"
+            echo "- before: \`${before}\`"
+            echo "- after:  \`${after}\`"
+            echo "- API result: \`${result}\`"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
