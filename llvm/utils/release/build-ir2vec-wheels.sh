@@ -24,7 +24,9 @@
 #
 # VER is a release version such as 25.1.0 or 25.1.0-rc1 (an llvmorg tag without
 # the prefix). Its X.Y.Z part must match cmake/Modules/LLVMVersion.cmake. If
-# omitted, a development version X.Y.Z.dev0 is built.
+# omitted, a development version X.Y.Z.dev0 is built. A VER of the form devN
+# (e.g. dev20261212) builds X.Y.Z.devN, with X.Y.Z read from LLVMVersion.cmake,
+# so that nightly builds get distinct, ordered versions.
 #
 #===------------------------------------------------------------------------===#
 
@@ -83,9 +85,11 @@ CMAKE_VERSION_XYZ="$(read_cmake_version)"
 
 if [[ -z "$VERSION" ]]; then
   WHEEL_VERSION="${CMAKE_VERSION_XYZ}.dev0"
+elif [[ "$VERSION" =~ ^dev([0-9]+)$ ]]; then
+  WHEEL_VERSION="${CMAKE_VERSION_XYZ}.dev${BASH_REMATCH[1]}"
 else
   [[ "$VERSION" =~ ^([0-9]+\.[0-9]+\.[0-9]+)(-rc([0-9]+))?$ ]] \
-    || die "version '$VERSION' is not X.Y.Z or X.Y.Z-rcN"
+    || die "version '$VERSION' is not X.Y.Z, X.Y.Z-rcN or devN"
   [[ "${BASH_REMATCH[1]}" == "$CMAKE_VERSION_XYZ" ]] \
     || die "version ${BASH_REMATCH[1]} does not match LLVMVersion.cmake ($CMAKE_VERSION_XYZ)"
   WHEEL_VERSION="${BASH_REMATCH[1]}"
