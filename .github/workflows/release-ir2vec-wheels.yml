@@ -43,7 +43,7 @@ jobs:
     name: Build manylinux wheels
     runs-on: ubuntu-26.04
     # The Python bindings (and this job) live in llvm/llvm-project only.
-    if: github.repository == 'llvm/llvm-project' || github.event_name == 'workflow_dispatch'
+    if: true  # FORK ONLY: rehearsal runs in the fork
     timeout-minutes: 240
     outputs:
       wheel-version: ${{ steps.build.outputs.wheel-version }}
@@ -134,5 +134,5 @@ jobs:
               if [ -n "${SETUP}" ]; then eval "${SETUP}"; fi
               cd /tmp
               "${PY}" -m venv venv
-              venv/bin/pip install --quiet --pre --find-links /wheels "ir2vec==${WHEEL_VERSION}"
+              venv/bin/pip install --quiet --pre --find-links /wheels "llvm-ir2vec==${WHEEL_VERSION}"
               venv/bin/python /test.py "${WHEEL_VERSION}"'
