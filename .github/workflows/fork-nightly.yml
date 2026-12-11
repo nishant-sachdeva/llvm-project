@@ -132,4 +132,7 @@ jobs:
         with:
           packages-dir: dist/
           skip-existing: true
+          # FORK ONLY: Sigstore's Rekor returned HTTP 500 while signing attestations;
+          # this PoC does not depend on that external service.
+          attestations: false
           repository-url: https://test.pypi.org/legacy/
