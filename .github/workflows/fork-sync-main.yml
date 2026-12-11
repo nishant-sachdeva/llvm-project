@@ -28,9 +28,9 @@ jobs:
     steps:
       - name: Fast-forward main
         env:
-          # FORK_SYNC_TOKEN (a fine-grained PAT) is optional. Add it as a repo
+          # IR2VEC_FORK_SYNC_TOKEN (a fine-grained PAT) is optional. Add it as a repo
           # secret only if the built-in token is refused for workflow files.
-          GH_TOKEN: ${{ secrets.FORK_SYNC_TOKEN || github.token }}
+          GH_TOKEN: ${{ secrets.IR2VEC_FORK_SYNC_TOKEN || github.token }}
         run: |
           set -euo pipefail
           before="$(gh api "repos/${GITHUB_REPOSITORY}/branches/main" --jq .commit.sha)"
