@@ -1,0 +1,135 @@
+# FORK ONLY: this file must never be pushed to llvm/llvm-project.
+#
+# Nightly: bring the fork's `main` up to upstream, replay the fork-only layer
+# (this branch's commits on top of the old main) onto it, build the manylinux
+# wheels from that result, test them, and publish a dated dev version to TestPyPI.
+#
+# The rebased commit is published only as the tag nightly-YYYYMMDD (no branch
+# is created and the default branch is never rewritten); the build checks that
+# tag out. Pushing the tag needs the repo secret FORK_SYNC_TOKEN: a fine-grained PAT limited to this
+# repo with Contents: read/write and Workflows: read/write. The built-in token
+# cannot push commits that touch .github/workflows.
+name: Fork - nightly ir2vec wheels
+
+on:
+  schedule:
+    # 04:47 UTC = 10:17 IST.
+    - cron: '47 4 * * *'
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish the wheels to TestPyPI after the tests pass'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-nightly
+  cancel-in-progress: false
+
+jobs:
+  rebase:
+    name: Sync main and rebase the fork layer
+    runs-on: ubuntu-latest
+    if: github.repository != 'llvm/llvm-project'
+    outputs:
+      tag: ${{ steps.push.outputs.tag }}
+      stamp: ${{ steps.push.outputs.stamp }}
+    steps:
+      - name: Require FORK_SYNC_TOKEN
+        env:
+          TOKEN: ${{ secrets.FORK_SYNC_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::error::Repo secret FORK_SYNC_TOKEN is not set (see the header of this file)."
+            exit 1
+          fi
+
+      - name: Fast-forward main to upstream
+        env:
+          GH_TOKEN: ${{ secrets.FORK_SYNC_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh api --method POST "repos/${GITHUB_REPOSITORY}/merge-upstream" -f branch=main
+
+      # Full commit history (to find the merge base) without file contents.
+      - name: Checkout the fork layer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          token: ${{ secrets.FORK_SYNC_TOKEN }}
+
+      - name: Rebase onto main and tag the result
+        id: push
+        run: |
+          set -euo pipefail
+          git config user.name  "fork-nightly"
+          git config user.email "noreply@users.noreply.github.com"
+
+          git rebase origin/main        # a conflict fails the job; nothing is pushed
+          sha="$(git rev-parse HEAD)"
+          stamp="$(date -u +%Y%m%d)"
+
+          git tag -f "nightly-${stamp}" "$sha"
+          git push --force origin "refs/tags/nightly-${stamp}"
+
+          echo "tag=nightly-${stamp}" >> "$GITHUB_OUTPUT"
+          echo "stamp=${stamp}" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Nightly input"
+            echo "- upstream main: \`$(git rev-parse --short origin/main)\`"
+            echo "- rebased layer: \`$(git rev-parse --short "$sha")\` (tag \`nightly-${stamp}\`)"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+  build:
+    name: Build and test wheels
+    needs: rebase
+    permissions:
+      contents: read
+    uses: ./.github/workflows/release-ir2vec-wheels.yml
+    with:
+      ref: ${{ needs.rebase.outputs.tag }}
+      version: dev${{ needs.rebase.outputs.stamp }}
+
+  # The publish job must live in this top-level file: PyPI does not accept a
+  # reusable workflow as a trusted publisher. TestPyPI needs a publisher entry
+  # for this file name and the environment below.
+  publish:
+    name: Publish to TestPyPI
+    needs: [rebase, build]
+    if: github.event_name == 'schedule' || inputs.publish
+    runs-on: ubuntu-latest
+    environment: pypi-ir2vec
+    permissions:
+      id-token: write  # trusted publishing
+    steps:
+      - name: Download wheels
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ir2vec-wheels
+          path: dist
+
+      - name: Check wheels
+        env:
+          WHEEL_VERSION: ${{ needs.build.outputs.wheel-version }}
+        run: |
+          set -euo pipefail
+          ls -l dist
+          [[ "$WHEEL_VERSION" == *.dev* ]] || { echo "not a dev version: $WHEEL_VERSION"; exit 1; }
+          for w in dist/*; do
+            case "$(basename "$w")" in
+              "llvm_ir2vec-${WHEEL_VERSION}-"*.whl) ;;
+              *) echo "unexpected file: $w"; exit 1 ;;
+            esac
+          done
+          compgen -G 'dist/*.whl' > /dev/null
+
+      - name: Upload to test.pypi.org
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: dist/
+          skip-existing: true
+          repository-url: https://test.pypi.org/legacy/
