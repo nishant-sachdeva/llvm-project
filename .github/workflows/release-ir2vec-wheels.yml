@@ -36,7 +36,7 @@ on:
 env:
   # Pinned by digest: the wheels must not change with the image tag.
   MANYLINUX_IMAGE: quay.io/pypa/manylinux_2_28_x86_64@sha256:d325f4e0a9735c2dd2f37e20ebd5e3c062ad21de0f33cdb8b932d094662f0c05
-  PYTHONS: cp311-cp311 cp312-cp312 cp313-cp313 cp314-cp314 cp315-cp315
+  PYTHONS: cp310-cp310 cp311-cp311 cp312-cp312 cp313-cp313 cp314-cp314 cp315-cp315
 
 jobs:
   build:
@@ -95,6 +95,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - {name: 'CPython 3.10', image: 'python:3.10-slim', python: python}
           - {name: 'CPython 3.11', image: 'python:3.11-slim', python: python}
           - {name: 'CPython 3.12', image: 'python:3.12-slim', python: python}
           - {name: 'CPython 3.13', image: 'python:3.13-slim', python: python}

@@ -18,7 +18,7 @@
 # --skip-auditwheel is given.
 #
 # Usage:
-#   build-ir2vec-wheels.sh [--version VER] [--pythons "cp311-cp311 ..."]
+#   build-ir2vec-wheels.sh [--version VER] [--pythons "cp310-cp310 ..."]
 #       [--python-root DIR] [--src DIR] [--build-dir DIR] [--out-dir DIR]
 #       [--jobs N] [--plat TAG] [--skip-auditwheel]
 #
@@ -33,7 +33,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SRC="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 VERSION=""
-PYTHONS="cp311-cp311 cp312-cp312 cp313-cp313 cp314-cp314"
+PYTHONS="cp310-cp310 cp311-cp311 cp312-cp312 cp313-cp313 cp314-cp314 cp315-cp315"
 PYTHON_ROOT="/opt/python"
 BUILD_DIR=""
 OUT_DIR=""
