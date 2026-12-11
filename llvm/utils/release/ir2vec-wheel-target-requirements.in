@@ -2,3 +2,4 @@ nanobind>=2.9,<3.0
 setuptools>=77
 wheel
 build
+tomli>=1.1.0; python_version < "3.11"
