@@ -133,6 +133,18 @@ configure() {  # configure <python executable> <nanobind cmake dir>
 }
 
 # --------------------------------------------------------- per-Python loop ---
+# Print the path of the only *.whl in a directory; fail if there are none or
+# several, so a stray file can never be picked up silently.
+single_wheel() {
+  local dir="$1" wheels=()
+  shopt -s nullglob
+  wheels=("$dir"/*.whl)
+  shopt -u nullglob
+  [[ ${#wheels[@]} -eq 1 ]] \
+    || die "expected exactly one wheel in $dir, found ${#wheels[@]}"
+  printf '%s\n' "${wheels[0]}"
+}
+
 rm -rf "$RAW_DIR"; mkdir -p "$RAW_DIR"
 BUILT=()
 for TAG in $PYTHONS; do
@@ -166,15 +178,21 @@ for TAG in $PYTHONS; do
       --outdir "$RAW_DIR/$TAG" . ) > "$BUILD_DIR/build-$TAG.log" 2>&1 \
     || { tail -n 40 "$BUILD_DIR/build-$TAG.log" >&2; die "wheel build failed for $TAG"; }
 
-  RAW_WHEEL="$(ls "$RAW_DIR/$TAG"/*.whl)"
+  RAW_WHEEL="$(single_wheel "$RAW_DIR/$TAG")"
   if [[ "$SKIP_AUDITWHEEL" -eq 1 ]]; then
     cp "$RAW_WHEEL" "$OUT_DIR/"
     FINAL="$OUT_DIR/$(basename "$RAW_WHEEL")"
   else
-    "$DRIVER_VENV/bin/auditwheel" repair --plat "$PLAT" -w "$OUT_DIR" "$RAW_WHEEL" \
+    # Repair into a fresh per-tag directory so the repaired wheel is identified
+    # by construction, not by guessing at the contents of $OUT_DIR.
+    REPAIRED_DIR="$BUILD_DIR/repaired-wheels/$TAG"
+    rm -rf "$REPAIRED_DIR"; mkdir -p "$REPAIRED_DIR"
+    "$DRIVER_VENV/bin/auditwheel" repair --plat "$PLAT" -w "$REPAIRED_DIR" "$RAW_WHEEL" \
       > "$BUILD_DIR/auditwheel-$TAG.log" 2>&1 \
       || { tail -n 40 "$BUILD_DIR/auditwheel-$TAG.log" >&2; die "auditwheel failed for $TAG"; }
-    FINAL="$(ls -t "$OUT_DIR"/*"-$TAG-"*.whl | head -n1)"
+    REPAIRED_WHEEL="$(single_wheel "$REPAIRED_DIR")"
+    cp "$REPAIRED_WHEEL" "$OUT_DIR/"
+    FINAL="$OUT_DIR/$(basename "$REPAIRED_WHEEL")"
   fi
 
   # Wheel contents: exactly one extension module, and it matches the wheel tag.
