@@ -1,0 +1,24 @@
+# FORK ONLY, TEMPORARY: this file must never be pushed to llvm/llvm-project.
+#
+# Diagnostic. Its only job is to show whether GitHub's scheduler starts runs of
+# a brand-new workflow file on this fork. It does nothing else. Delete it once
+# the question is answered.
+name: Fork - scheduler heartbeat (temporary)
+
+on:
+  schedule:
+    # Every 15 minutes, at minutes that are not the top of the hour.
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  beat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: |
+          echo "event=${{ github.event_name }} ref=${{ github.ref }}"
+          date -u '+%F %T UTC'
