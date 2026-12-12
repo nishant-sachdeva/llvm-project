@@ -8,8 +8,8 @@ name: Fork - sync main with upstream
 
 on:
   schedule:
-    # Off the top of the hour, when scheduled runs are most likely to be delayed.
-    - cron: '27 6 * * *'
+    # 18:30 UTC = 00:00 IST (test time).
+    - cron: '30 18 * * *'
   workflow_dispatch:
 
 permissions:
