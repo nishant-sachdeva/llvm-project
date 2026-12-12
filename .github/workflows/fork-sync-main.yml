@@ -9,7 +9,7 @@ name: Fork - sync main with upstream
 on:
   schedule:
     # Off the top of the hour, when scheduled runs are most likely to be delayed.
-    - cron: '17 3 * * *'
+    - cron: '27 6 * * *'
   workflow_dispatch:
 
 permissions:
