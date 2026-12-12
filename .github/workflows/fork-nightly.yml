@@ -13,8 +13,8 @@ name: Fork - nightly ir2vec wheels
 
 on:
   schedule:
-    # 04:47 UTC = 10:17 IST.
-    - cron: '27 6 * * *'
+    # 18:30 UTC = 00:00 IST (test time).
+    - cron: '30 18 * * *'
   workflow_dispatch:
     inputs:
       publish:
