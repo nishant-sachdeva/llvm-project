@@ -1,7 +1,7 @@
 # FORK ONLY: this file must never be pushed to llvm/llvm-project.
 #
 # DRY RUN. Replays this branch's fork-only commits onto the fork's `main`
-# (which fork-sync-main.yml keeps equal to upstream main) in the runner's
+# (which fork-nightly.yml keeps equal to upstream main) in the runner's
 # throwaway checkout, and reports whether it is clean and how long it takes.
 # Nothing is pushed: the token is read-only and no step runs `git push`.
 name: Fork - rebase check (dry run)
