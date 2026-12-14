@@ -25,8 +25,12 @@
 # VER is a release version such as 25.1.0 or 25.1.0-rc1 (an llvmorg tag without
 # the prefix). Its X.Y.Z part must match cmake/Modules/LLVMVersion.cmake. If
 # omitted, a development version X.Y.Z.dev0 is built. A VER of the form devN
-# (e.g. dev20261212) builds X.Y.Z.devN, with X.Y.Z read from LLVMVersion.cmake,
-# so that nightly builds get distinct, ordered versions.
+# (e.g. dev20261212) builds X.Y.Z.post0.devN, with X.Y.Z read from
+# LLVMVersion.cmake, so that nightly builds get distinct, ordered versions.
+# They sort after the X.Y.Z release (a plain X.Y.Z.devN would sort before it)
+# but are still pre-releases, so a plain `pip install` keeps choosing X.Y.Z and
+# `pip install --pre` chooses the newest nightly. "post0" is the normalised
+# spelling of ".post", so that the version below equals the wheel's METADATA.
 #
 #===------------------------------------------------------------------------===#
 
@@ -86,7 +90,7 @@ CMAKE_VERSION_XYZ="$(read_cmake_version)"
 if [[ -z "$VERSION" ]]; then
   WHEEL_VERSION="${CMAKE_VERSION_XYZ}.dev0"
 elif [[ "$VERSION" =~ ^dev([0-9]+)$ ]]; then
-  WHEEL_VERSION="${CMAKE_VERSION_XYZ}.dev${BASH_REMATCH[1]}"
+  WHEEL_VERSION="${CMAKE_VERSION_XYZ}.post0.dev${BASH_REMATCH[1]}"
 else
   [[ "$VERSION" =~ ^([0-9]+\.[0-9]+\.[0-9]+)(-rc([0-9]+))?$ ]] \
     || die "version '$VERSION' is not X.Y.Z, X.Y.Z-rcN or devN"
