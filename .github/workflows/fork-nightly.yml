@@ -54,12 +54,13 @@ jobs:
           set -euo pipefail
           gh api --method POST "repos/${GITHUB_REPOSITORY}/merge-upstream" -f branch=main
 
-      # Full commit history (to find the merge base) without file contents.
+      # Full history and all objects. A blob:none partial clone made the
+      # rebase fetch single blobs on demand, and the fork's server refused one
+      # of them ("not our ref"), failing every run since 2026-12-22.
       - name: Checkout the fork layer
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          filter: blob:none
           token: ${{ secrets.IR2VEC_FORK_SYNC_TOKEN }}
 
       - name: Rebase onto main and tag the result
